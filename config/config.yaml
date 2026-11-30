@@ -1,0 +1,102 @@
+data:
+  path: data/data.csv
+  delimiter: ;
+  target: Target
+  features:
+  - Marital status
+  - Application mode
+  - Application order
+  - Course
+  - "Daytime/evening attendance\t"
+  - Previous qualification
+  - Previous qualification (grade)
+  - Nacionality
+  - Mother's qualification
+  - Father's qualification
+  - Mother's occupation
+  - Father's occupation
+  - Admission grade
+  - Displaced
+  - Educational special needs
+  - Debtor
+  - Tuition fees up to date
+  - Gender
+  - Scholarship holder
+  - Age at enrollment
+  - International
+  - Curricular units 1st sem (credited)
+  - Curricular units 1st sem (enrolled)
+  - Curricular units 1st sem (evaluations)
+  - Curricular units 1st sem (approved)
+  - Curricular units 1st sem (grade)
+  - Curricular units 1st sem (without evaluations)
+  - Curricular units 2nd sem (credited)
+  - Curricular units 2nd sem (enrolled)
+  - Curricular units 2nd sem (evaluations)
+  - Curricular units 2nd sem (approved)
+  - Curricular units 2nd sem (grade)
+  - Curricular units 2nd sem (without evaluations)
+  - Unemployment rate
+  - Inflation rate
+  - GDP
+  integer_features:
+  - Marital status
+  - Application mode
+  - Application order
+  - Course
+  - "Daytime/evening attendance\t"
+  - Previous qualification
+  - Nacionality
+  - Mother's qualification
+  - Father's qualification
+  - Mother's occupation
+  - Father's occupation
+  - Displaced
+  - Educational special needs
+  - Debtor
+  - Tuition fees up to date
+  - Gender
+  - Scholarship holder
+  - Age at enrollment
+  - International
+  - Curricular units 1st sem (credited)
+  - Curricular units 1st sem (enrolled)
+  - Curricular units 1st sem (evaluations)
+  - Curricular units 1st sem (approved)
+  - Curricular units 1st sem (without evaluations)
+  - Curricular units 2nd sem (credited)
+  - Curricular units 2nd sem (enrolled)
+  - Curricular units 2nd sem (evaluations)
+  - Curricular units 2nd sem (approved)
+  - Curricular units 2nd sem (without evaluations)
+  excluded_label: Enrolled
+  dropout_label: Dropout
+  graduate_label: Graduate
+paths:
+  bundle: models/generated/predictor.joblib
+  reports: reports/generated
+  legacy_model: models/lightgbm_model.pkl
+  legacy_top: models/top_5_features.pkl
+  legacy_features: models/selected_features.pkl
+legacy_sha256:
+  legacy_model: 86ccdbd049ccebb3b461a1ac5aea975fc597833d1dea1d629f9f88434f0f50e1
+  legacy_top: 8e0b1aabc7adeb20efbbc91b70370ce68e8d4356b6f11af926bf4a0092dfd5a9
+  legacy_features: 5e929eb0221204210657401f41fda36144445525e605984df2a053381f405f55
+training:
+  seed: 42
+  test_size: 0.2
+  graduate_threshold: 0.65
+  cumulative_importance: 0.98
+  top_k: 5
+  ratio_epsilon: 1.0e-05
+  selector:
+    n_estimators: 100
+    n_jobs: 1
+  lightgbm:
+    n_estimators: 100
+    learning_rate: 0.1
+    num_leaves: 31
+    verbose: -1
+    n_jobs: 1
+serving:
+  max_batch_size: 1000
