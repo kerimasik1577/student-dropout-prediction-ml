@@ -2,6 +2,7 @@
 fastapi==0.135.1
 joblib==1.5.3
 lightgbm==4.6.0
+mlflow==3.18.0
 numpy==2.3.5
 pandas==2.3.3
 pydantic==2.12.5

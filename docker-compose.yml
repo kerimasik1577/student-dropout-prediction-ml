@@ -1,16 +1,67 @@
 services:
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0@sha256:257204c77980b0f3450a26eb6089e487603fcdd4509529eadaf88f90669f5c13
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    user: "${MLFLOW_UID:-0}:${MLFLOW_GID:-0}"
+    command:
+      - mlflow
+      - server
+      - --host
+      - 0.0.0.0
+      - --port
+      - "5000"
+      - --workers
+      - "1"
+      - --allowed-hosts
+      - "mlflow:5000,localhost:5000,127.0.0.1:5000"
+      - --backend-store-uri
+      - sqlite:////mlruns/mlflow.db
+      - --serve-artifacts
+      - --artifacts-destination
+      - /mlruns/artifacts
+    environment:
+      HOME: /tmp
+      MLFLOW_ENABLE_TELEMETRY: "false"
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./mlruns/compose:/mlruns
+    healthcheck:
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:5000/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
   api:
     build:
       context: .
-      target: api
+      dockerfile: Dockerfile.api
     init: true
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MODEL_SOURCE: "${MODEL_SOURCE:-local}"
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+      MLFLOW_HTTP_REQUEST_TIMEOUT: "5"
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: "0"
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - prediction_logs:/app/logs
+    depends_on:
+      mlflow:
+        condition: service_healthy
+
   ui:
     build:
       context: .
-      target: ui
+      dockerfile: Dockerfile.ui
     init: true
+    security_opt:
+      - no-new-privileges:true
     environment:
       API_BASE_URL: http://api:8000
     ports:
@@ -18,3 +69,6 @@ services:
     depends_on:
       api:
         condition: service_healthy
+
+volumes:
+  prediction_logs:

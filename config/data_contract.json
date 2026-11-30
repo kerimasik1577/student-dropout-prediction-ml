@@ -1,0 +1,528 @@
+{
+  "version": 1,
+  "source": "Bundled UCI dataset snapshot (all outcomes). Domains are not fit statistics.",
+  "fields": {
+    "Marital status": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 1,
+      "maximum": 6,
+      "default": 1,
+      "allowed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    "Application mode": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 1,
+      "maximum": 57,
+      "default": 1,
+      "allowed": [
+        1,
+        2,
+        5,
+        7,
+        10,
+        15,
+        16,
+        17,
+        18,
+        26,
+        27,
+        39,
+        42,
+        43,
+        44,
+        51,
+        53,
+        57
+      ]
+    },
+    "Application order": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 9,
+      "default": 1
+    },
+    "Course": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 33,
+      "maximum": 9991,
+      "default": 9500,
+      "allowed": [
+        33,
+        171,
+        8014,
+        9003,
+        9070,
+        9085,
+        9119,
+        9130,
+        9147,
+        9238,
+        9254,
+        9500,
+        9556,
+        9670,
+        9773,
+        9853,
+        9991
+      ]
+    },
+    "Daytime/evening attendance\t": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 1,
+      "default": 1,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    "Previous qualification": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 1,
+      "maximum": 43,
+      "default": 1,
+      "allowed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        9,
+        10,
+        12,
+        14,
+        15,
+        19,
+        38,
+        39,
+        40,
+        42,
+        43
+      ]
+    },
+    "Previous qualification (grade)": {
+      "type": "number",
+      "nullable": false,
+      "minimum": 95.0,
+      "maximum": 190.0,
+      "default": 133.1
+    },
+    "Nacionality": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 1,
+      "maximum": 109,
+      "default": 1,
+      "allowed": [
+        1,
+        2,
+        6,
+        11,
+        13,
+        14,
+        17,
+        21,
+        22,
+        24,
+        25,
+        26,
+        32,
+        41,
+        62,
+        100,
+        101,
+        103,
+        105,
+        108,
+        109
+      ]
+    },
+    "Mother's qualification": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 1,
+      "maximum": 44,
+      "default": 1,
+      "allowed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        9,
+        10,
+        11,
+        12,
+        14,
+        18,
+        19,
+        22,
+        26,
+        27,
+        29,
+        30,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ]
+    },
+    "Father's qualification": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 1,
+      "maximum": 44,
+      "default": 37,
+      "allowed": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        18,
+        19,
+        20,
+        22,
+        25,
+        26,
+        27,
+        29,
+        30,
+        31,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ]
+    },
+    "Mother's occupation": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 194,
+      "default": 9,
+      "allowed": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        90,
+        99,
+        122,
+        123,
+        125,
+        131,
+        132,
+        134,
+        141,
+        143,
+        144,
+        151,
+        152,
+        153,
+        171,
+        173,
+        175,
+        191,
+        192,
+        193,
+        194
+      ]
+    },
+    "Father's occupation": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 195,
+      "default": 9,
+      "allowed": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        90,
+        99,
+        101,
+        102,
+        103,
+        112,
+        114,
+        121,
+        122,
+        123,
+        124,
+        131,
+        132,
+        134,
+        135,
+        141,
+        143,
+        144,
+        151,
+        152,
+        153,
+        154,
+        161,
+        163,
+        171,
+        172,
+        174,
+        175,
+        181,
+        182,
+        183,
+        192,
+        193,
+        194,
+        195
+      ]
+    },
+    "Admission grade": {
+      "type": "number",
+      "nullable": false,
+      "minimum": 95.0,
+      "maximum": 190.0,
+      "default": 126.1
+    },
+    "Displaced": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 1,
+      "default": 1,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    "Educational special needs": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    "Debtor": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    "Tuition fees up to date": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 1,
+      "default": 1,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    "Gender": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    "Scholarship holder": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    "Age at enrollment": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 17,
+      "maximum": 70,
+      "default": 20
+    },
+    "International": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "allowed": [
+        0,
+        1
+      ]
+    },
+    "Curricular units 1st sem (credited)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 20,
+      "default": 0
+    },
+    "Curricular units 1st sem (enrolled)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 26,
+      "default": 6
+    },
+    "Curricular units 1st sem (evaluations)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 45,
+      "default": 8
+    },
+    "Curricular units 1st sem (approved)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 26,
+      "default": 5
+    },
+    "Curricular units 1st sem (grade)": {
+      "type": "number",
+      "nullable": false,
+      "minimum": 0.0,
+      "maximum": 18.875,
+      "default": 12.285714285714286
+    },
+    "Curricular units 1st sem (without evaluations)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 12,
+      "default": 0
+    },
+    "Curricular units 2nd sem (credited)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 19,
+      "default": 0
+    },
+    "Curricular units 2nd sem (enrolled)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 23,
+      "default": 6
+    },
+    "Curricular units 2nd sem (evaluations)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 33,
+      "default": 8
+    },
+    "Curricular units 2nd sem (approved)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 20,
+      "default": 5
+    },
+    "Curricular units 2nd sem (grade)": {
+      "type": "number",
+      "nullable": false,
+      "minimum": 0.0,
+      "maximum": 18.571428571428573,
+      "default": 12.2
+    },
+    "Curricular units 2nd sem (without evaluations)": {
+      "type": "integer",
+      "nullable": false,
+      "minimum": 0,
+      "maximum": 12,
+      "default": 0
+    },
+    "Unemployment rate": {
+      "type": "number",
+      "nullable": false,
+      "minimum": 7.6,
+      "maximum": 16.2,
+      "default": 11.1
+    },
+    "Inflation rate": {
+      "type": "number",
+      "nullable": false,
+      "minimum": -0.8,
+      "maximum": 3.7,
+      "default": 1.4
+    },
+    "GDP": {
+      "type": "number",
+      "nullable": false,
+      "minimum": -4.06,
+      "maximum": 3.51,
+      "default": 0.32
+    }
+  }
+}
