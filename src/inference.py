@@ -1,54 +1,30 @@
-import joblib
+"""Compatibility adapter for applications using the original inference entry point."""
+from pathlib import Path
+
 import pandas as pd
-import numpy as np
 
-def create_engineered_features(df, top_cols):
-    """
-    Top-5 kritik özellik üzerinden etkileşim ve satır bazlı istatistik türetir.
-    """
-    df_new = df.copy()
-    for i in range(len(top_cols)):
-        for j in range(i + 1, len(top_cols)):
-            col1 = top_cols[i]
-            col2 = top_cols[j]
-            df_new[f"{col1}_x_{col2}"] = df_new[col1] * df_new[col2]
-            df_new[f"{col1}_ratio_{col2}"] = df_new[col1] / (df_new[col2] + 1e-5)
-    
-    num_cols = df.select_dtypes(include=[np.number]).columns
-    df_new['row_mean'] = df[num_cols].mean(axis=1)
-    df_new['row_std'] = df[num_cols].std(axis=1)
-    df_new['row_median'] = df[num_cols].median(axis=1)
-    return df_new
+from .predict import Predictor
 
-def predict_student_risk(student_raw_df, model_path='models/lightgbm_model.pkl', threshold=0.65):
+
+def predict_student_risk(
+    student_raw_df: pd.DataFrame,
+    model_path: str = "models/lightgbm_model.pkl",
+    threshold: float = 0.65,
+) -> pd.DataFrame:
+    """Return the original presentation columns for feature-only input rows.
+
+    An alternate path must point to a trusted unified artifact from src.train.
     """
-    Öğrenci verisini alır, gerekli öznitelik mühendisliğini uygular ve 0.65 baraj eşiğine göre risk üretir.
-    """
-    model = joblib.load(model_path)
-    top_5_features = joblib.load('models/top_5_features.pkl')
-    selected_features = joblib.load('models/selected_features.pkl')
-    
-    df_eng = create_engineered_features(student_raw_df, top_5_features)
-    df_eng = df_eng[selected_features]
-    
-    grad_idx = np.where(model.classes_ == 'Graduate')[0][0] if 'Graduate' in model.classes_ else 1
-    grad_probs = model.predict_proba(df_eng)[:, grad_idx]
-    
-    results = []
-    for prob in grad_probs:
-        dropout_risk_pct = (1.0 - prob) * 100
-        if prob >= threshold:
-            prediction = 'Graduate (Mezun Olabilir)'
-            risk_status = 'DÜŞÜK RİSK'
-        else:
-            prediction = 'Dropout (Terke Yatkın)'
-            risk_status = 'YÜKSEK RİSK (Erken Müdahale Gerekli)'
-            
-        results.append({
-            'Prediction': prediction,
-            'Risk Status': risk_status,
-            'Dropout Risk Pct': f"%{dropout_risk_pct:.2f}",
-            'Graduate Probability': f"%{prob*100:.2f}"
-        })
-        
-    return pd.DataFrame(results)
+    predictor = Predictor.load(None if Path(model_path) == Path("models/lightgbm_model.pkl") else model_path)
+    if not 0 <= threshold <= 1:
+        raise ValueError("Threshold must be between 0 and 1")
+    probabilities = predictor.probabilities(student_raw_df)
+    return pd.DataFrame([
+        {
+            "Prediction": "Graduate (Mezun Olabilir)" if p >= threshold else "Dropout (Terke Yatkın)",
+            "Risk Status": "DÜŞÜK RİSK" if p >= threshold else "YÜKSEK RİSK",
+            "Dropout Risk Pct": f"%{(1 - p) * 100:.2f}",
+            "Graduate Probability": f"%{p * 100:.2f}",
+        }
+        for p in probabilities
+    ], index=student_raw_df.index)

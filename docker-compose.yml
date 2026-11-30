@@ -1,0 +1,20 @@
+services:
+  api:
+    build:
+      context: .
+      target: api
+    init: true
+    ports:
+      - "127.0.0.1:8000:8000"
+  ui:
+    build:
+      context: .
+      target: ui
+    init: true
+    environment:
+      API_BASE_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy

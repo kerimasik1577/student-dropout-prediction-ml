@@ -216,3 +216,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Locally trained artifacts and generated reports
+/models/generated/
+/reports/generated/
+/data/raw/
+/data/processed/

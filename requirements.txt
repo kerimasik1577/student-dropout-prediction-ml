@@ -1,9 +1,7 @@
-numpy
-pandas
-scikit-learn
-lightgbm
-torch
-matplotlib
-seaborn
-shap
-joblib
+-r requirements-api.txt
+-r requirements-ui.txt
+
+# Training reports and automated tests.
+httpx==0.28.1
+matplotlib==3.10.8
+pytest==8.4.2

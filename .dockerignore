@@ -1,0 +1,17 @@
+# Allowlist: do not transmit raw data, notebooks, local environment or credentials.
+**
+!Dockerfile
+!requirements-api.txt
+!requirements-ui.txt
+!api/
+!api/**/*.py
+!app/
+!app/**/*.py
+!config/
+!config/**/*.yaml
+!models/
+!models/lightgbm_model.pkl
+!models/selected_features.pkl
+!models/top_5_features.pkl
+!src/
+!src/**/*.py
