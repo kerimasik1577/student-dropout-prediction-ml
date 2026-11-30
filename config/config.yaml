@@ -1,5 +1,6 @@
 data:
   path: data/data.csv
+  contract_path: config/data_contract.json
   delimiter: ;
   target: Target
   features:
@@ -100,3 +101,16 @@ training:
     n_jobs: 1
 serving:
   max_batch_size: 1000
+
+mlflow:
+  experiment: student-dropout
+  model_name: student-dropout-lightgbm
+explainability:
+  top_features: 8
+monitoring:
+  reference: models/reference_stats.json
+  log: logs/predictions.jsonl
+  min_samples: 50
+  min_window_samples: 20
+  max_windows: 100
+  window_seconds: 300

@@ -93,7 +93,9 @@ def test_non_finite_numbers_and_malformed_json_are_rejected(client: TestClient) 
             '{"Daytime/evening attendance\\t":1,"First-year grade":1e999}',
             '{"secret":"unclosed',
         ):
-            error = client.post("/predict", content=payload, headers={"Content-Type": "application/json"})
+            error = client.post(
+                "/predict", content=payload, headers={"Content-Type": "application/json"}
+            )
             assert error.status_code == 400
             assert "secret" not in error.text
 
@@ -128,7 +130,9 @@ def test_description_uses_the_literal_input_field_names(client: TestClient) -> N
 def test_csv_parser_keeps_aliases_and_drops_optional_target() -> None:
     rows, dropped = parse_batch(
         b"Daytime/evening attendance\t;First-year grade;Target\n1;14.5;Graduate\n",
-        SCHEMA["data"], ";", 2,
+        SCHEMA["data"],
+        ";",
+        2,
     )
     assert dropped is True
     assert rows == [STUDENT]
@@ -138,7 +142,9 @@ def test_csv_parser_rejects_malformed_rows() -> None:
     with pytest.raises(ValueError, match="valid number"):
         parse_batch(
             b"Daytime/evening attendance\t;First-year grade\n1;NaN\n",
-            SCHEMA["data"], ";", 2,
+            SCHEMA["data"],
+            ";",
+            2,
         )
 
 
@@ -152,3 +158,21 @@ def test_oversized_bodies_are_rejected_before_json_validation(client: TestClient
         )
     assert declared.status_code == actual.status_code == 413
     assert actual.json() == {"detail": "Prediction payload is too large."}
+
+
+def test_single_can_include_a_local_explanation_but_batch_does_not() -> None:
+    class ExplainingPredictor(FakePredictor):
+        def explain(self, row: dict) -> dict:
+            assert row == STUDENT
+            return {
+                "baseline_log_odds": 0.3,
+                "graduate_log_odds": 0.5,
+                "contributions": [{"feature": "First-year grade", "contribution_log_odds": 0.2}],
+            }
+
+    with TestClient(create_app(ExplainingPredictor, config=SCHEMA)) as client:
+        single = client.post("/predict", json=STUDENT)
+        batch = client.post("/predict-batch", json={"students": [STUDENT]})
+    assert single.status_code == batch.status_code == 200
+    assert single.json()["explanation"]["contributions"][0]["contribution_log_odds"] == 0.2
+    assert "explanation" not in batch.json()["predictions"][0]

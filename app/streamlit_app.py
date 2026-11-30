@@ -15,7 +15,7 @@ from urllib.request import Request, urlopen
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.settings import load_config
+from src.settings import ROOT, load_config
 
 MAX_FILE_BYTES = 1_048_576
 REQUEST_TIMEOUT_SECONDS = 30
@@ -35,7 +35,13 @@ def _api_request(url: str, path: str, payload: dict[str, Any]) -> dict[str, Any]
             return json.load(response)
     except HTTPError as error:
         if error.code in (400, 422):
-            raise ValueError("The API rejected this record. Check the feature values and types.") from None
+            try:
+                detail = json.loads(error.read(4096)).get("detail")
+            except (ValueError, OSError, AttributeError):
+                detail = None
+            if not isinstance(detail, str) or len(detail) > 500:
+                detail = "The API rejected this record. Check the feature values and types."
+            raise ValueError(detail) from None
         raise ValueError(f"The API could not complete the request (HTTP {error.code}).") from None
     except (URLError, TimeoutError, OSError) as error:
         raise ValueError("The prediction API is unavailable. Make sure it is running.") from error
@@ -54,7 +60,9 @@ def parse_batch(
     integers = set(schema["integer_features"])
     target = schema["target"]
     try:
-        reader = csv.reader(io.StringIO(data.decode("utf-8-sig"), newline=""), delimiter=delimiter, strict=True)
+        reader = csv.reader(
+            io.StringIO(data.decode("utf-8-sig"), newline=""), delimiter=delimiter, strict=True
+        )
         header = next(reader, [])
         allowed = required | {target}
         if len(header) != len(set(header)) or required - set(header) or set(header) - allowed:
@@ -87,7 +95,9 @@ def parse_batch(
                 row[name] = value
             rows.append(row)
     except (UnicodeError, csv.Error):
-        raise ValueError("The file is not a valid UTF-8 CSV. Check its format and separator.") from None
+        raise ValueError(
+            "The file is not a valid UTF-8 CSV. Check its format and separator."
+        ) from None
     if not rows:
         raise ValueError("The CSV must have at least one data row.")
     return rows, target in header
@@ -118,7 +128,8 @@ def main() -> None:
     cfg = load_config()
     data = cfg["data"]
     features = data["features"]
-    integers = set(data["integer_features"])
+    with (ROOT / data["contract_path"]).open(encoding="utf-8") as source:
+        contract = json.load(source)["fields"]
     max_rows = cfg.get("serving", {}).get("max_batch_size", 1000)
     default_delimiter = data["delimiter"]
     api_url = os.environ.get("API_BASE_URL", "http://127.0.0.1:8000").rstrip("/")
@@ -129,16 +140,33 @@ def main() -> None:
     single_tab, batch_tab = st.tabs(["One student", "CSV batch"])
 
     with single_tab:
-        st.caption("Enter all fields, including the second-semester results. The zeroes are placeholders.")
+        st.caption(
+            "Enter all fields, including second-semester results. The initial values are independent dataset defaults, not a real student profile."
+        )
         with st.form("single_prediction"):
             record: dict[str, int | float] = {}
             columns = st.columns(3)
             for index, name in enumerate(features):
-                integer = name in integers
-                record[name] = columns[index % len(columns)].number_input(
-                    name.strip(), value=0 if integer else 0.0,
-                    step=1 if integer else 0.1, key=f"feature_{index}",
-                )
+                field = contract[name]
+                column = columns[index % len(columns)]
+                if "allowed" in field:
+                    options = field["allowed"]
+                    record[name] = column.selectbox(
+                        name.strip(),
+                        options,
+                        index=options.index(field["default"]),
+                        key=f"feature_{index}",
+                    )
+                else:
+                    cast = int if field["type"] == "integer" else float
+                    record[name] = column.number_input(
+                        name.strip(),
+                        min_value=cast(field["minimum"]),
+                        max_value=cast(field["maximum"]),
+                        value=cast(field["default"]),
+                        step=cast(1) if cast is int else 0.1,
+                        key=f"feature_{index}",
+                    )
             submitted = st.form_submit_button("Get prediction", type="primary")
         if submitted:
             try:
@@ -152,15 +180,46 @@ def main() -> None:
                 dropout.metric("Dropout score", f"{result['dropout_probability']:.1%}")
                 graduate.metric("Graduate score", f"{result['graduate_probability']:.1%}")
 
+                explanation = result.get("explanation")
+                if explanation:
+                    st.subheader("What moved the model score?")
+                    st.caption(
+                        "Positive values favor Graduate; negative values favor Dropout. "
+                        "These are contributions to the model's log-odds, not probabilities or causal effects."
+                    )
+                    st.metric(
+                        "Graduate log-odds",
+                        f"{explanation['graduate_log_odds']:+.3f}",
+                        delta=f"{explanation['graduate_log_odds'] - explanation['baseline_log_odds']:+.3f} vs baseline",
+                    )
+                    contributions = explanation["contributions"]
+                    if contributions:
+                        st.bar_chart(
+                            contributions,
+                            x="feature",
+                            y="contribution_log_odds",
+                            horizontal=True,
+                            sort=False,
+                        )
+                        st.caption(
+                            "Only the highest-impact positive and negative contributions are shown."
+                        )
+
     with batch_tab:
         st.caption(f"Upload up to {max_rows:,} rows. Maximum file size: 1 MiB.")
         separators = list(dict.fromkeys((default_delimiter, ";", ",")))
         delimiter = st.selectbox(
-            "CSV separator", separators, format_func=lambda value: {";": "Semicolon (;)", ",": "Comma (,)"}.get(value, repr(value))
+            "CSV separator",
+            separators,
+            format_func=lambda value: {";": "Semicolon (;)", ",": "Comma (,)"}.get(
+                value, repr(value)
+            ),
         )
         st.download_button(
-            "Download CSV header", data=_csv_header(features, delimiter),
-            file_name="student_features.csv", mime="text/csv",
+            "Download CSV header",
+            data=_csv_header(features, delimiter),
+            file_name="student_features.csv",
+            mime="text/csv",
         )
         upload = st.file_uploader("Select a feature CSV", type=["csv"])
         if st.button("Score batch", type="primary", disabled=upload is None) and upload is not None:
@@ -176,10 +235,15 @@ def main() -> None:
                 predictions = result["predictions"]
                 st.success(f"Scored {len(predictions):,} rows in upload order.")
                 st.dataframe(
-                    predictions, hide_index=True,
+                    predictions,
+                    hide_index=True,
                     column_config={
-                        "dropout_probability": st.column_config.NumberColumn("Dropout score", format="percent"),
-                        "graduate_probability": st.column_config.NumberColumn("Graduate score", format="percent"),
+                        "dropout_probability": st.column_config.NumberColumn(
+                            "Dropout score", format="percent"
+                        ),
+                        "graduate_probability": st.column_config.NumberColumn(
+                            "Graduate score", format="percent"
+                        ),
                     },
                 )
 

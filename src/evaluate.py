@@ -1,18 +1,27 @@
 """Evaluate the preserved model on the notebook's holdout and write reports."""
+
 import argparse
 import json
 import logging
 from pathlib import Path
 from typing import Any
 
+import joblib
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from sklearn.metrics import (
-    ConfusionMatrixDisplay, RocCurveDisplay, accuracy_score, confusion_matrix,
-    f1_score, precision_score, recall_score, roc_auc_score,
+    ConfusionMatrixDisplay,
+    RocCurveDisplay,
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
 )
 from sklearn.model_selection import train_test_split
 
@@ -27,11 +36,17 @@ def holdout(config: dict[str, Any]) -> tuple[pd.DataFrame, pd.DataFrame, pd.Seri
     """Reproduce the stratified, seeded notebook split."""
     X, y = load_dataset(ROOT / config["data"]["path"], config["data"])
     train = config["training"]
-    return train_test_split(X, y, test_size=train["test_size"], random_state=train["seed"], stratify=y)
+    return train_test_split(
+        X, y, test_size=train["test_size"], random_state=train["seed"], stratify=y
+    )
 
 
 def evaluate(
-    predictor: Predictor, X: pd.DataFrame, y: pd.Series, report_dir: Path, source: str,
+    predictor: Predictor,
+    X: pd.DataFrame,
+    y: pd.Series,
+    report_dir: Path,
+    source: str,
 ) -> dict[str, Any]:
     """Report binary discrimination and thresholded decisions, without logging rows."""
     graduate, dropout = predictor.data["graduate_label"], predictor.data["dropout_label"]
@@ -64,7 +79,19 @@ def evaluate(
     RocCurveDisplay.from_predictions(is_graduate, probs, ax=ax, name="Graduate")
     fig.savefig(report_dir / "roc_curve.png", dpi=140, bbox_inches="tight")
     plt.close(fig)
-    LOGGER.info("Evaluated %d rows. Accuracy %.4f, dropout recall %.4f", len(y), result["accuracy"], result["dropout_recall"])
+    gains = predictor.model.booster_.feature_importance(importance_type="gain")
+    strongest = np.argsort(gains)[-20:]
+    fig, ax = plt.subplots(figsize=(10, 7))
+    ax.barh([predictor.preprocessor.final_features[i] for i in strongest], gains[strongest])
+    ax.set(title="LightGBM feature importance", xlabel="Total split gain")
+    fig.savefig(report_dir / "feature_importance.png", dpi=140, bbox_inches="tight")
+    plt.close(fig)
+    LOGGER.info(
+        "Evaluated %d rows. Accuracy %.4f, dropout recall %.4f",
+        len(y),
+        result["accuracy"],
+        result["dropout_recall"],
+    )
     return result
 
 
@@ -74,15 +101,28 @@ def main() -> None:
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--artifact", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--no-tracking", action="store_true")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     config = load_config(args.config)
     _, X, _, y = holdout(config)
-    predictor = Predictor.load(args.artifact) if args.artifact else Predictor.from_legacy(config)
-    if args.artifact and predictor.data != config["data"]:
-        raise ValueError("Artifact data schema does not match evaluation config")
-    evaluate(predictor, X, y, args.output or ROOT / config["paths"]["reports"] / "evaluation",
-             "custom artifact" if args.artifact else "preserved repository artifact")
+    predictor = (
+        Predictor.from_bundle(joblib.load(args.artifact), config)
+        if args.artifact
+        else Predictor.from_legacy(config)
+    )
+    reports = args.output or ROOT / config["paths"]["reports"] / "evaluation"
+    metrics = evaluate(
+        predictor,
+        X,
+        y,
+        reports,
+        "custom artifact" if args.artifact else "preserved repository artifact",
+    )
+    if not args.no_tracking:
+        from .tracking import log_experiment
+
+        log_experiment(config, metrics, reports, run_name="evaluate")
 
 
 if __name__ == "__main__":

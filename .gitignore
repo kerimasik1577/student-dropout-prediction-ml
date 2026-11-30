@@ -222,3 +222,11 @@ __marimo__/
 /reports/generated/
 /data/raw/
 /data/processed/
+
+# Local tracking and monitoring state
+/mlruns/
+/logs/
+/.mlflow/
+
+# Defensive guard for the MLflow CLI default database
+/mlflow.db*

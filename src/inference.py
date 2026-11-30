@@ -1,4 +1,5 @@
 """Compatibility adapter for applications using the original inference entry point."""
+
 from pathlib import Path
 
 import pandas as pd
@@ -15,16 +16,23 @@ def predict_student_risk(
 
     An alternate path must point to a trusted unified artifact from src.train.
     """
-    predictor = Predictor.load(None if Path(model_path) == Path("models/lightgbm_model.pkl") else model_path)
+    predictor = Predictor.load(
+        None if Path(model_path) == Path("models/lightgbm_model.pkl") else model_path
+    )
     if not 0 <= threshold <= 1:
         raise ValueError("Threshold must be between 0 and 1")
     probabilities = predictor.probabilities(student_raw_df)
-    return pd.DataFrame([
-        {
-            "Prediction": "Graduate (Mezun Olabilir)" if p >= threshold else "Dropout (Terke Yatkın)",
-            "Risk Status": "DÜŞÜK RİSK" if p >= threshold else "YÜKSEK RİSK",
-            "Dropout Risk Pct": f"%{(1 - p) * 100:.2f}",
-            "Graduate Probability": f"%{p * 100:.2f}",
-        }
-        for p in probabilities
-    ], index=student_raw_df.index)
+    return pd.DataFrame(
+        [
+            {
+                "Prediction": "Graduate (Mezun Olabilir)"
+                if p >= threshold
+                else "Dropout (Terke Yatkın)",
+                "Risk Status": "DÜŞÜK RİSK" if p >= threshold else "YÜKSEK RİSK",
+                "Dropout Risk Pct": f"%{(1 - p) * 100:.2f}",
+                "Graduate Probability": f"%{p * 100:.2f}",
+            }
+            for p in probabilities
+        ],
+        index=student_raw_df.index,
+    )

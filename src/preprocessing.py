@@ -1,4 +1,5 @@
 """Notebook-equivalent feature engineering, with selection fit on train only."""
+
 from dataclasses import dataclass
 from itertools import combinations
 from typing import Any
@@ -15,14 +16,18 @@ def first_stage(raw: pd.DataFrame) -> pd.DataFrame:
     for kind in ("approved", "enrolled"):
         frame[f"total_units_{kind}"] = frame[f"{first} ({kind})"] + frame[f"{second} ({kind})"]
     enrolled = frame["total_units_enrolled"]
-    frame["overall_success_rate"] = frame["total_units_approved"].div(enrolled.where(enrolled > 0)).fillna(0)
+    frame["overall_success_rate"] = (
+        frame["total_units_approved"].div(enrolled.where(enrolled > 0)).fillna(0)
+    )
     frame["grade_trend"] = frame[f"{second} (grade)"] - frame[f"{first} (grade)"]
     for sem, prefix in ((2, second), (1, first)):
         evaluations = frame[f"{prefix} (evaluations)"]
         frame[f"sem{sem}_eval_efficiency"] = (
             frame[f"{prefix} (approved)"].div(evaluations.where(evaluations > 0)).fillna(0)
         )
-    frame["financial_risk_score"] = frame["Debtor"] + (1 - frame["Tuition fees up to date"]) + (1 - frame["Scholarship holder"])
+    frame["financial_risk_score"] = (
+        frame["Debtor"] + (1 - frame["Tuition fees up to date"]) + (1 - frame["Scholarship holder"])
+    )
     frame["first_year_grade_avg"] = (frame[f"{first} (grade)"] + frame[f"{second} (grade)"]) / 2
     return frame
 
@@ -60,9 +65,15 @@ class Preprocessor:
     def fit(cls, X: pd.DataFrame, y: pd.Series, config: dict[str, Any]) -> "Preprocessor":
         """Fit the notebook Random Forest feature selector on training rows."""
         frame = first_stage(X)
-        selector = RandomForestClassifier(random_state=config["seed"], **config["selector"]).fit(frame, y)
-        importance = pd.Series(selector.feature_importances_, index=frame.columns).sort_values(ascending=False)
-        base = importance.index[importance.cumsum().shift(1, fill_value=0) < config["cumulative_importance"]].tolist()
+        selector = RandomForestClassifier(random_state=config["seed"], **config["selector"]).fit(
+            frame, y
+        )
+        importance = pd.Series(selector.feature_importances_, index=frame.columns).sort_values(
+            ascending=False
+        )
+        base = importance.index[
+            importance.cumsum().shift(1, fill_value=0) < config["cumulative_importance"]
+        ].tolist()
         top = importance.head(config["top_k"]).index.tolist()
         if not set(top) <= set(base):
             raise ValueError("Importance cutoff omitted required interaction features")
